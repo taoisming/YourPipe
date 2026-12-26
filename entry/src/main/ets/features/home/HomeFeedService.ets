@@ -105,23 +105,8 @@ export class HomeFeedService {
       logger.warn('[HomeFeed] recommended requested but no WEB/TV credential — using live kiosk');
     }
 
-    try {
-      const kiosk = await this.fetchWebBrowseSource(
-        this.KIOSK_BROWSE_ID,
-        this.KIOSK_PARAMS,
-        false,
-        startId,
-        'kiosk'
-      );
-      logger.info(`[HomeFeed] stage=initial_done source=kiosk items=${kiosk.items.length} `
-        + `elapsed=${Date.now() - startedAt}ms hasNext=${!!kiosk.nextPageToken}`);
-      return kiosk;
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      logger.error(`[HomeFeed] stage=initial_failed source=kiosk `
-        + `elapsed=${Date.now() - startedAt}ms message=${msg}`);
-      throw e instanceof Error ? e : new Error(msg);
-    }
+    logger.info('[HomeFeed] stage=initial_skip source=kiosk (live disabled)');
+    return { items: [], nextPageToken: null, visitorData: '', source: 'kiosk' };
   }
 
   /**

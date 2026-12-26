@@ -254,11 +254,11 @@ export struct VideoMediaCard {
    * （收藏页等 showViewCount=false 的表面用其补位，避免只剩按钮）。
    */
   private gridMetaStat(): string {
-    if (this.showViewCount && this.video.viewCount && this.video.viewCount.length > 0) {
-      return this.video.viewCount;
-    }
     if (this.video.publishedTimeText && this.video.publishedTimeText.length > 0) {
       return this.video.publishedTimeText;
+    }
+    if (this.showViewCount && this.video.viewCount && this.video.viewCount.length > 0) {
+      return this.video.viewCount;
     }
     return this.video.durationText || '';
   }

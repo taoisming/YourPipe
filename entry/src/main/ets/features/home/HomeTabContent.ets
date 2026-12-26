@@ -233,6 +233,7 @@ export struct HomeTabContent {
       this.homeLoadGeneration += 1;
     }
     this.chips = [];
+    this.chips = this.chips.filter((c) => !(c.label || '').toLowerCase().includes('直播') && (c.label || '').toLowerCase() !== 'live');
     this.selectedChipIndex = 0;
     this.cachedAllFeed = null;
     this.isFilteredChipLoading = false;
@@ -526,6 +527,7 @@ export struct HomeTabContent {
       }
       this.captureChipScrollOffset();
       this.chips = refreshed;
+    this.chips = this.chips.filter((c) => !(c.label || '').toLowerCase().includes('直播') && (c.label || '').toLowerCase() !== 'live');
       this.selectedChipIndex = matchedIdx;
       this.restoreChipScrollOffset();
       return;
@@ -698,6 +700,7 @@ export struct HomeTabContent {
             && effectiveSource.startsWith('recommended')
             && serverChips.length >= 2) {
             this.chips = serverChips;
+    this.chips = this.chips.filter((c) => !(c.label || '').toLowerCase().includes('直播') && (c.label || '').toLowerCase() !== 'live');
             this.selectedChipIndex = this.findChipIndexBySelectionOrLabel(serverChips, '');
             this.cachedAllFeed = {
               longList: split.long.slice(),
@@ -706,6 +709,7 @@ export struct HomeTabContent {
             };
           } else {
             this.chips = [];
+    this.chips = this.chips.filter((c) => !(c.label || '').toLowerCase().includes('直播') && (c.label || '').toLowerCase() !== 'live');
             this.selectedChipIndex = 0;
             this.cachedAllFeed = null;
           }

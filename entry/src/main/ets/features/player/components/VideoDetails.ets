@@ -27,6 +27,7 @@ import { DownloadDialog, DownloadSelection, buildDownloadTaskFromSelection } fro
 import { SavePlaylistSheet } from './SavePlaylistSheet';
 import { StatsBarGraph } from './StatsBarGraph';
 import { StreamInfoRow } from './StreamInfoRow';
+import { PlayQueueList } from './PlayQueueList';
 import { DownloadManager } from '../../../common/DownloadManager';
 import { customAnimationUtil } from '../../../common/AnimationUtil';
 import { ThemeColorUtil } from '../../../common/ThemeColorUtil';
@@ -89,6 +90,7 @@ export struct VideoDetails {
   @Prop @Watch('onChannelIdentityChanged') channelId: string = '';
   @Prop @Watch('onChannelIdentityChanged') channelAvatarUrl: string = '';
   @State isTitleExpanded: boolean = false;
+  @State isDescExpanded: boolean = false;
   /** DeArrow 众包标题；空串时展示原标题。 */
   @State deArrowTitle: string = '';
   private deArrowGeneration: number = 0;
@@ -468,6 +470,7 @@ export struct VideoDetails {
 
   private onItemChanged(): void {
     this.isTitleExpanded = false;
+    this.isDescExpanded = false;
     this.resetForCurrentItem();
     this.refreshDeArrowTitle();
     this.refreshAiListFlag();
@@ -696,17 +699,17 @@ export struct VideoDetails {
     Scroll() {
       Row({ space: 10 }) {
         this.SleepTimerActionButton()
+        this.AudioOnlyActionButton()
+        if (!this.isLocalMode) {
+          this.ActionButton($r('sys.symbol.bookmark'),
+            $r('app.string.yt_action_save_to_playlist'), () => { this.openSheet(1); })
+        }
         if (!this.isCurrentlyLive() && !this.isLocalMode) {
           this.ActionButton($r('sys.symbol.arrowshape_down_to_line_fill'),
             $r('app.string.yt_action_download'), () => { this.openDownloadDialog(); })
         }
         this.ActionButton($r('sys.symbol.info_circle'),
           $r('app.string.yt_stream_info_title'), () => { this.openSheet(2); })
-        if (!this.isLocalMode) {
-          this.ActionButton($r('sys.symbol.bookmark'),
-            $r('app.string.yt_action_save_to_playlist'), () => { this.openSheet(1); })
-        }
-        this.AudioOnlyActionButton()
         if (this.canShowSponsorWhitelistAction()) {
           this.SponsorWhitelistActionButton()
         }
@@ -874,6 +877,25 @@ export struct VideoDetails {
   build() {
     Scroll() {
       Column() {
+        // ── 频道信息行（本地文件无频道）──
+        if (!this.isLocalMode) {
+          if (this.channelInfoError) {
+            TabErrorPanel({
+              errorMessage: this.channelInfoError,
+              showRetry: true,
+              onRetry: () => { this.fetchChannelInfo(); }
+            })
+              .margin({ bottom: 12 })
+          } else {
+            ChannelCard({
+              channel: this.channelInfo,
+              typeLabel: '',
+              showDescription: false
+            })
+              .margin({ bottom: 12 })
+          }
+        }
+
         // ── 标题 ──
         Column() {
           if (this.aiListFlag.length > 0) {
@@ -919,31 +941,7 @@ export struct VideoDetails {
           }
         })
         .alignItems(HorizontalAlign.Start)
-
-        // ── 统计信息：观看 / 发布时间 / 点赞 / 点踩 ──
-        if (this.hasStatsRow()) {
-          this.StatsMetaRow()
-        } else {
-          Column().height(12)
-        }
-
-        // ── 频道信息行（本地文件无频道）──
-        if (!this.isLocalMode) {
-          if (this.channelInfoError) {
-            TabErrorPanel({
-              errorMessage: this.channelInfoError,
-              showRetry: true,
-              onRetry: () => { this.fetchChannelInfo(); }
-            })
-          } else {
-            ChannelCard({
-              channel: this.channelInfo,
-              typeLabel: '',
-              showDescription: false
-            })
-              .margin({ bottom: 12 })
-          }
-        }
+        .margin({ bottom: 12 })
 
         // ── 功能按钮行（横向滚动 + 渐变遮罩）──
         this.ActionButtonRow()
@@ -952,9 +950,15 @@ export struct VideoDetails {
         this.DescriptionSection()
 
         // ── 视频标签（YouTube 标签，本地文件不适用）──
-        if (!this.isLocalMode && this.tags && this.tags.length > 0) {
+        if (this.isDescExpanded && !this.isLocalMode && this.tags && this.tags.length > 0) {
           this.TagsSection()
         }
+
+        // ── 播放列表 / 推荐队列（直接内嵌在简介下方）──
+        Divider()
+          .color($r('app.color.yourtube_divider'))
+          .margin({ top: 14, bottom: 12 })
+        PlayQueueList({ embedded: true })
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)
@@ -1258,31 +1262,66 @@ export struct VideoDetails {
         }
       })
     } else if (this.getEffectiveDesc().length > 0) {
-      Text() {
-        ForEach(buildRichTextSegments(this.getEffectiveDesc()),
-          (segment: DescriptionSegment) => {
-            if (segment.kind === DescriptionSegmentKind.LINK) {
-              Span(segment.text)
-                .fontColor(this.themePrimary)
-                .decoration({ type: TextDecorationType.Underline, color: this.themePrimary })
-                .onClick(() => { this.openDescriptionLink(segment.target); })
-            } else if (segment.kind === DescriptionSegmentKind.TIMESTAMP) {
-              Span(segment.text)
-                .fontColor(this.themePrimary)
-                .fontWeight(FontWeight.Medium)
-                .onClick(() => { this.seekToDescriptionTimestamp(segment.seconds); })
-            } else {
-              Span(segment.text)
-                .fontColor($r('app.color.yourtube_text_primary'))
-            }
-          },
-          (segment: DescriptionSegment, index: number) => `${index}_${segment.kind}_${segment.text}`)
+      Column() {
+        if (!this.isDescExpanded) {
+          Text(this.getEffectiveDesc().replace(/\s+/g, ' ').trim())
+            .fontSize(13)
+            .fontColor($r('app.color.yourtube_text_secondary'))
+            .maxLines(2)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .lineHeight(20)
+            .width('100%')
+
+          Text($r('app.string.yt_action_show_more'))
+            .fontSize($r('app.float.font_size_12'))
+            .fontWeight(FontWeight.Medium)
+            .fontColor(this.themePrimary)
+            .margin({ top: 4 })
+        } else {
+          Text() {
+            ForEach(buildRichTextSegments(this.getEffectiveDesc()),
+              (segment: DescriptionSegment) => {
+                if (segment.kind === DescriptionSegmentKind.LINK) {
+                  Span(segment.text)
+                    .fontColor(this.themePrimary)
+                    .decoration({ type: TextDecorationType.Underline, color: this.themePrimary })
+                    .onClick(() => { this.openDescriptionLink(segment.target); })
+                } else if (segment.kind === DescriptionSegmentKind.TIMESTAMP) {
+                  Span(segment.text)
+                    .fontColor(this.themePrimary)
+                    .fontWeight(FontWeight.Medium)
+                    .onClick(() => { this.seekToDescriptionTimestamp(segment.seconds); })
+                } else {
+                  Span(segment.text)
+                    .fontColor($r('app.color.yourtube_text_primary'))
+                }
+              },
+              (segment: DescriptionSegment, index: number) => `${index}_${segment.kind}_${segment.text}`)
+          }
+            .fontSize($r('app.float.font_size_14'))
+            .fontColor($r('app.color.yourtube_text_primary'))
+            .lineHeight(22)
+            .width('100%')
+
+          Text('收起')
+            .fontSize($r('app.float.font_size_12'))
+            .fontWeight(FontWeight.Medium)
+            .fontColor(this.themePrimary)
+            .margin({ top: 8 })
+            .onClick(() => { this.isDescExpanded = false; })
+        }
       }
-        .fontSize($r('app.float.font_size_14'))
-        .fontColor($r('app.color.yourtube_text_primary'))
-        .lineHeight(22)
-        .width('100%')
-        .margin({ bottom: 14 })
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+      .padding(10)
+      .borderRadius(10)
+      .backgroundColor($r('app.color.yourtube_player_info_bg'))
+      .margin({ bottom: 12 })
+      .onClick(() => {
+        if (!this.isDescExpanded) {
+          this.isDescExpanded = true;
+        }
+      })
     } else if (!this.streams || this.streams.length === 0) {
       Column({ space: 8 }) {
         Row().width('100%').height(14).borderRadius(6)
@@ -1300,7 +1339,6 @@ export struct VideoDetails {
       }.width('100%').margin({ top: 8, bottom: 14 })
     }
   }
-
   @Builder
   TagsSection() {
     Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(8), cross: LengthMetrics.vp(8) } }) {

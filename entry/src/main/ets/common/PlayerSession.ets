@@ -254,6 +254,13 @@ export class PlayerSession {
   setSessionAutoPlay(enabled: boolean): void {
     this._sessionConfig.autoPlayNext = enabled;
     AppStorage.setOrCreate('autoPlayQueue', enabled);
+    const pb = AppStorage.get<PlaybackConfig>('playbackConfig');
+    if (pb) {
+      pb.autoPlayNext = enabled;
+      PlaybackConfig.saveToPreferences(pb);
+    } else {
+      PreferencesStore.setString('cfg_pb_autoPlayNext', enabled ? 'true' : 'false');
+    }
   }
 
   /** Update playback speed for the active session (remembered across VOD items in this queue). */

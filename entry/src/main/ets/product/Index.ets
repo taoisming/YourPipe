@@ -1,4 +1,4 @@
-import { AppLog } from '../common/AppLog';
+﻿import { AppLog } from '../common/AppLog';
 import { customAnimationUtil } from '../common/AnimationUtil';
 import window from '@ohos.window';
 import common from '@ohos.app.ability.common';
@@ -770,7 +770,7 @@ struct Index {
     if (PreferencesStore.getString('cfg_default_home_tab', 'home') === 'subs') {
       logger.info('default home tab = subscriptions, switching after first layout');
       setTimeout(() => {
-        this.switchRootTab(2);
+        this.switchRootTab(1);
       }, 60);
     }
     // 首次启动帮助引导：只看 cfg_help_seen 持久化变量，与是否首次安装无关。
@@ -922,23 +922,13 @@ struct Index {
 
   private refreshHomeAfterAuthChange(): void {
     this.homeTabController.resetFeed(true, true);
-    if (this.shortsTabLoaded) {
-      this.shortsTabController.resetFeed(true, this.activeTabIndex === 1);
-      if (this.activeTabIndex !== 1) {
-        this.shortsTabLoaded = false;
-      }
-    }
+    // 已移除短视频后台刷新
   }
 
   /** 首页内容源（推荐/直播）变更：无论当前在哪个 tab 都立即重载，回来即可看到新源。 */
   private refreshHomeAfterFeedStyleChange(): void {
     this.homeTabController.resetFeed(true, true);
-    if (this.shortsTabLoaded) {
-      this.shortsTabController.resetFeed(true, this.activeTabIndex === 1);
-      if (this.activeTabIndex !== 1) {
-        this.shortsTabLoaded = false;
-      }
-    }
+    // 已移除短视频后台刷新
   }
 
   private onPendingContinuationChanged(): void {
@@ -1293,12 +1283,7 @@ struct Index {
   private reloadHomeForSearchLocaleChange(): void {
     FeedServiceProvider.getInstance().invalidate();
     this.homeTabController.resetFeed(true, this.activeTabIndex === 0);
-    if (this.shortsTabLoaded) {
-      this.shortsTabController.resetFeed(true, this.activeTabIndex === 1);
-      if (this.activeTabIndex !== 1) {
-        this.shortsTabLoaded = false;
-      }
-    }
+    // 已移除短视频后台刷新
   }
 
   private openSearchPage(initialQuery: string = ''): void {
@@ -1671,12 +1656,8 @@ struct Index {
       case 0:
         return $r('app.string.yt_tab_home');
       case 1:
-        return $r('app.string.yt_home_mode_short');
-      case 2:
         return $r('app.string.yt_tab_subscriptions');
-      case 3:
-        return $r('app.string.yt_tab_favorites');
-      case 4:
+      case 2:
         return $r('app.string.yt_tab_local');
       default:
         return $r('app.string.yt_tab_home');
@@ -1686,10 +1667,7 @@ struct Index {
   private switchRootTab(index: number): void {
     this.tabsController.changeIndex(index);
     this.activeTabIndex = index;
-    if (index === 1 && !this.shortsTabLoaded) {
-      this.shortsTabLoaded = true;
-      this.shortsTabController.resetFeed(false, true);
-    }
+
   }
 
   private buildHdsTabsFloatingStyle(): HdsTabsFloatingStyle {
@@ -1732,12 +1710,6 @@ struct Index {
 
           TabContent() { this.TabContentSection(2) }
             .tabBar(this.buildTabStyle(2))
-
-          TabContent() { this.TabContentSection(3) }
-            .tabBar(this.buildTabStyle(3))
-
-          TabContent() { this.TabContentSection(4) }
-            .tabBar(this.buildTabStyle(4))
         }
         .barPosition(BarPosition.End)
         .vertical(false)
@@ -1756,10 +1728,7 @@ struct Index {
         .width('100%')
         .height('100%')
         .onChange((index: number) => {
-          if (index === 1 && !this.shortsTabLoaded) {
-            this.shortsTabLoaded = true;
-            this.shortsTabController.resetFeed(false, true);
-          }
+
           if (this.uiConfig.isAnimation) {
             this.getUIContext()?.animateTo({
               duration: 350,
@@ -1826,7 +1795,6 @@ struct Index {
       ]
     }))
     .bindToScrollable([this.homeTabController.gridScroller, this.homeTabController.listScroller,
-      this.shortsTabController.gridScroller, this.shortsTabController.listScroller,
       SubscriptionScrollCoordinator.scroller, FavoritesScrollCoordinator.scroller,
       LocalScrollCoordinator.scroller])
     .bindSheet($$this.showOptions, this.OptionsSheet(), {
@@ -2036,18 +2004,12 @@ struct Index {
         feedMode: 'long'
       })
     } else if (index === 1) {
-      HomeTabContent({
-        controller: this.shortsTabController,
-        feedMode: 'short'
-      })
-    } else if (index === 2) {
       SubscriptionManagePage()
-    } else if (index === 3) {
-      FavoritesPage()
-    } else if (index === 4) {
+    } else if (index === 2) {
       LocalPage({
         onSwitchOuterTab: (targetIndex: number) => {
-          this.switchRootTab(targetIndex);
+          const mapped = targetIndex >= 4 ? 2 : (targetIndex >= 2 ? 1 : targetIndex);
+          this.switchRootTab(mapped);
         }
       })
     }
@@ -2131,12 +2093,10 @@ struct Index {
    */
   private buildTabStyle(index: number): BottomTabBarStyle {
     const normalIcons: Resource[] = [
-      $r('sys.symbol.house'), $r('sys.symbol.play_circle'),
-      $r('sys.symbol.person_2'), $r('sys.symbol.heart'), $r('sys.symbol.folder')
+      $r('sys.symbol.house'), $r('sys.symbol.person_2'), $r('sys.symbol.folder')
     ];
     const selectedIcons: Resource[] = [
-      $r('sys.symbol.house_fill'), $r('sys.symbol.play_circle_fill'),
-      $r('sys.symbol.person_2_fill'), $r('sys.symbol.heart_fill'), $r('sys.symbol.folder_fill')
+      $r('sys.symbol.house_fill'), $r('sys.symbol.person_2_fill'), $r('sys.symbol.folder_fill')
     ];
     const normal = new SymbolGlyphModifier(normalIcons[index])
       .fontColor([$r('app.color.yourtube_text_primary')]);

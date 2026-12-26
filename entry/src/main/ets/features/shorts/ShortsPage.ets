@@ -1,4 +1,4 @@
-import { VideoItem } from 'youtube_core';
+﻿import { VideoItem } from 'youtube_core';
 import { PlaybackState } from 'mediaservice';
 import { ActionHub } from '../../common/ActionHub';
 import { AppLog } from '../../common/AppLog';
@@ -553,44 +553,7 @@ export struct ShortsPage {
 
   @Builder
   TopBar() {
-    Row() {
-      Row({ space: 4 }) {
-        SymbolGlyph($r('sys.symbol.arrow_left'))
-          .fontSize(20)
-          .fontColor([$r('app.color.yourtube_text_inverse')])
-        Text($r('app.string.yt_shorts_switch_long'))
-          .fontSize(14)
-          .fontColor($r('app.color.yourtube_text_inverse'))
-      }
-      .padding({ left: 8, right: 8, top: 6, bottom: 6 })
-      .backgroundColor('#33000000')
-      .borderRadius(16)
-      .onClick(() => {
-        this.exitToLongVideo();
-      })
-
-      Text('Shorts')
-        .fontSize(16)
-        .fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.yourtube_text_inverse'))
-        .padding({ left: 10 })
-
-      Blank()
-
-      SymbolGlyph(this.muted ? $r('sys.symbol.speaker_slash_fill') : $r('sys.symbol.speaker_wave_2'))
-        .fontSize(22)
-        .fontColor([$r('app.color.yourtube_text_inverse')])
-        .padding(8)
-        .onClick(() => {
-          this.toggleMute();
-        })
-    }
-    .width('100%')
-    .padding({
-      left: 12,
-      right: 12,
-      top: this.safeAreaTop + 8
-    })
+    // 已隐藏左上角返回长视频胶囊按钮
   }
 
   @Builder
@@ -813,10 +776,17 @@ export struct ShortsPage {
         .vertical(true)
         .loop(false)
         .indicator(false)
-        .cachedCount(1)
+        .cachedCount(3)
+        .duration(250)
+        .curve(Curve.FastOutSlowIn)
         .width('100%')
         .height('100%')
         .backgroundColor(Color.Transparent)
+        .onAnimationStart((index: number, targetIndex: number) => {
+          if (index !== targetIndex) {
+            this.showCover = true;
+          }
+        })
         .onChange((index: number) => {
           this.onSwiperChange(index);
         })

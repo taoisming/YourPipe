@@ -415,7 +415,8 @@ export function buildHomeKioskVideoItems(
     }
   });
 
-  return { items, nextPageToken };
+  const filteredItems = items.filter((it) => !it.isLive);
+  return { items: filteredItems, nextPageToken };
 }
 
 

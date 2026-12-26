@@ -444,15 +444,15 @@ export class PiPManager {
   /**
    * 设置是否在应用返回桌面时自动启动画中画（home 键场景）。
    */
-  setAutoStart(enabled: boolean): void {
-    this.desiredAutoStart = enabled;
+  setAutoStart(_enabled: boolean): void {
+    this.desiredAutoStart = false;
     if (!this.pipController) {
-      logger.info(`${TAG} setAutoStart deferred=${enabled}`);
+      logger.info(`${TAG} setAutoStart forced false (deferred)`);
       return;
     }
     try {
-      this.pipController.setAutoStartEnabled(enabled);
-      logger.info(`${TAG} setAutoStart=${enabled}`);
+      this.pipController.setAutoStartEnabled(false);
+      logger.info(`${TAG} setAutoStart forced false`);
     } catch (e) {
       logger.warn(`${TAG} setAutoStart failed: ${e}`);
     }

@@ -296,6 +296,7 @@ struct QueueRowItem {
 
 @Component
 export struct PlayQueueList {
+  @Prop embedded: boolean = false;
   @StorageProp('themePrimaryColor') themePrimary: string = '#E53935';
   @StorageLink('uiConfig') uiConfig: UIConfig = new UIConfig();
   @Consume('actionHub') actionHub: ActionHub = new ActionHub();
@@ -1072,9 +1073,13 @@ export struct PlayQueueList {
       }
     }
     .width('100%')
-    .layoutWeight(1)
-    .padding({ left: 10, right: 10, top: 6, bottom: this.showUndoBar ? 76 : 12 })
-    .edgeEffect(EdgeEffect.Spring)
+    .layoutWeight(this.embedded ? 0 : 1)
+    .nestedScroll({
+      scrollForward: this.embedded ? NestedScrollMode.PARENT_FIRST : NestedScrollMode.SELF_ONLY,
+      scrollBackward: this.embedded ? NestedScrollMode.SELF_FIRST : NestedScrollMode.SELF_ONLY
+    })
+    .padding({ left: this.embedded ? 0 : 10, right: this.embedded ? 0 : 10, top: 6, bottom: this.showUndoBar ? 76 : 12 })
+    .edgeEffect(this.embedded ? EdgeEffect.None : EdgeEffect.Spring)
     .scrollBar(BarState.Off)
     .enableScrollInteraction(!this.isDragging && !this.isDragHandleActive)
     .onAreaChange((_oldArea: Area, newArea: Area) => {
@@ -1102,7 +1107,7 @@ export struct PlayQueueList {
         }
       }
       .width('100%')
-      .height('100%')
+      .height(this.embedded ? 'auto' : '100%')
       .backgroundColor($r('sys.color.background_secondary'))
 
       if (this.showUndoBar) {
@@ -1110,7 +1115,7 @@ export struct PlayQueueList {
       }
     }
     .width('100%')
-    .height('100%')
+    .height(this.embedded ? 'auto' : '100%')
     .bindSheet($$this.showSaveQueueSheet, this.SaveQueueSheet(), {
       detents: [SheetSize.FIT_CONTENT],
       dragBar: true,

@@ -293,6 +293,7 @@ export function buildVideoItemFromTileRenderer(tile: Record<string, Object>, id:
 
   let author = '';
   let viewCount = '';
+  let publishedTimeText = '';
   const lines = tileMeta ? (tileMeta['lines'] as Array<Record<string, Object>>) : undefined;
   if (lines && lines.length > 0) {
     for (let li = 0; li < lines.length; li++) {
@@ -320,6 +321,8 @@ export function buildVideoItemFromTileRenderer(tile: Record<string, Object>, id:
         if (text) {
           if (!author) {
             author = text;
+          } else if (!publishedTimeText && RelativeTimeParser.parse(text) > 0) {
+            publishedTimeText = text;
           } else if (!viewCount) {
             viewCount = text;
           }
@@ -341,6 +344,7 @@ export function buildVideoItemFromTileRenderer(tile: Record<string, Object>, id:
   const style = ((tile['style'] as string) || '').toUpperCase();
   const contentType = ((tile['contentType'] as string) || '').toUpperCase();
   let isLive = false;
+  let durationText = '';
   if (tileHeader) {
     const overlays = tileHeader['thumbnailOverlays'] as Array<Record<string, Object>>;
     if (overlays) {
@@ -349,7 +353,10 @@ export function buildVideoItemFromTileRenderer(tile: Record<string, Object>, id:
         const st = status ? (((status['style'] as string) || '').toUpperCase()) : '';
         if (st.indexOf('LIVE') >= 0) {
           isLive = true;
-          break;
+        }
+        const dt = status ? getTextFromRuns(status['text'] as Record<string, Object>) : '';
+        if (dt && dt.indexOf(':') >= 0 && !durationText) {
+          durationText = dt;
         }
       }
     }
@@ -363,6 +370,8 @@ export function buildVideoItemFromTileRenderer(tile: Record<string, Object>, id:
     id, videoId, title, author, viewCount, thumbnailUrl, isLive, placeholderColor,
     channelId, '', '', '', null, false, false
   );
+  item.publishedTimeText = publishedTimeText;
+  item.durationText = durationText;
   item.isShort = isShortTile;
   return item;
 }

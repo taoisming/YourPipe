@@ -3107,9 +3107,7 @@ export struct VideoPlayer {
    * and embedded portrait players all give their limited width to the slider.
    */
   private shouldShowTimelineText(): boolean {
-    return !this.curSource.isLive
-      && this.containerVpWidth >= TIMELINE_TEXT_MIN_WIDTH
-      && this.containerVpHeight >= TIMELINE_TEXT_MIN_HEIGHT;
+    return !this.curSource.isLive;
   }
 
   private onSelectedVideoChanged(): void {

@@ -144,15 +144,16 @@ export struct PlayerInfoPanel {
    * 正在直播的视频追加只读「聊天」Tab（点播 / 回放不显示）。
    */
   private visibleTabs(): Array<TabItem> {
+    const baseTabs = this.tabArray.filter((item: TabItem) => item.id !== 2);
     if (this.isLocalMode) {
-      return this.tabArray.filter((item: TabItem) => item.id !== 1);
+      return baseTabs.filter((item: TabItem) => item.id !== 1);
     }
     if (this.isLiveNow || this.isLiveReplay) {
-      const tabs = this.tabArray.filter((item: TabItem) => item.id !== LIVE_CHAT_TAB.id);
+      const tabs = baseTabs.filter((item: TabItem) => item.id !== LIVE_CHAT_TAB.id);
       tabs.push(LIVE_CHAT_TAB);
       return tabs;
     }
-    return this.tabArray;
+    return baseTabs;
   }
 
   private isDetailsTabActive(): boolean {
