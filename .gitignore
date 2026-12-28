@@ -82,3 +82,5 @@ keys/
 /youtube-network-capture.json
 /yt-browser-*.json
 /.commandcode/
+
+.sign/
