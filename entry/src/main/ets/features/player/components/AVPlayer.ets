@@ -4651,134 +4651,70 @@ export struct VideoPlayer {
 
   @Builder
   PlayControl() {
-    Row() {
-      Row({ space: this.getControlItemGap() }) {
-        // 播放/暂停按鈕：正在播放或缓冲中时显示暂停图标，其他状态显示播放图标
+    Column({ space: 0 }) {
+      // 第一行：左侧播放/暂停 + 紧凑时间码，右侧全屏按钮（无厚重黑框）
+      Row({ space: 6 }) {
         Stack({ alignContent: Alignment.Center }) {
           SymbolGlyph(this.vm.isPlaying ? $r('sys.symbol.pause') : $r('sys.symbol.play_fill'))
-            .fontSize(this.controlBarIconSize())
+            .fontSize(20)
             .fontColor([Color.White])
             .symbolEffect(
               this.playPauseSymbolEffect,
               this.uiConfig.isAnimation ? this.playPauseEffectTrigger : -1
             )
         }
-          .width(this.controlBarSlotSize())
-          .height(this.controlBarSlotSize())
-          .borderRadius(this.controlBarSlotSize() / 2)
-          .hoverEffect(HoverEffect.Highlight)
-          .focusable(true)
-          .focusBox({
-            margin: LengthMetrics.vp(3),
-            strokeColor: this.controlFocusStrokeColor(),
-            strokeWidth: LengthMetrics.vp(2.5)
-          })
-          .opacity(this.vm.isReady && this.hasStreams ? 1 : 0.4)
-          // 灰态也要能点：缓冲中仍可暂停；未就绪/已死时点一下 = 请求播放页
-          // 按「重新进入播放」完整重进（长时间锁屏 / 后台冻结后的手动兜底）。
-          .enabled(true)
+        .width(34)
+        .height(34)
+        .borderRadius(17)
+        .hoverEffect(HoverEffect.Highlight)
+        .focusable(true)
+        .focusBox({
+          margin: LengthMetrics.vp(3),
+          strokeColor: this.controlFocusStrokeColor(),
+          strokeWidth: LengthMetrics.vp(2.5)
+        })
+        .opacity(this.vm.isReady && this.hasStreams ? 1 : 0.4)
+        .enabled(true)
         .onClick(() => this.togglePlayback())
 
-      if (this.curSource.isLive) {
-        Row({ space: 6 }) {
-          Circle({ width: 8, height: 8 }).fill($r('app.color.yourtube_rec_indicator'))
-          Text($r('app.string.yt_label_live'))
-            .fontColor(Color.White).fontSize(13).fontWeight(FontWeight.Medium)
+        if (this.curSource.isLive) {
+          Row({ space: 6 }) {
+            Circle({ width: 8, height: 8 }).fill($r('app.color.yourtube_rec_indicator'))
+            Text($r('app.string.yt_label_live'))
+              .fontColor(Color.White).fontSize(12).fontWeight(FontWeight.Medium)
+          }
+          .height(34)
+          .alignItems(VerticalAlign.Center)
+        } else if (this.shouldShowTimelineText()) {
+          Text(`${secondToTime(Math.floor(
+            this.isSliderDragging ? this.sliderDragValue
+              : this.isGestureSeek ? this.gestureSeekTime
+              : this.currentTime
+          ))} / ${secondToTime(Math.floor(this.durationTime))}`)
+            .fontColor('#F2FFFFFF')
+            .fontSize(12)
+            .fontWeight(FontWeight.Medium)
+            .fontFeature('"tnum" 1')
+            .height(34)
+            .maxLines(1)
+            .textAlign(TextAlign.Start)
         }
-        .layoutWeight(1)
-        .height(CONTROL_SLOT_SIZE)
-        .justifyContent(FlexAlign.Center)
-        .alignItems(VerticalAlign.Center)
-      } else {
-        Stack({ alignContent: Alignment.Center }) {
-          // 轨道底层：透明 Slider 提供轨道几何（起点缩进、高度等），仅用于对齐
-          Slider({ value: 0, max: 100, style: this.sliderStyle })
-            .width('100%')
-            .height(CONTROL_SLOT_SIZE)
-            .trackColor('#33FFFFFF')       // 未缓存区底色（20%白）
-            .selectedColor(Color.Transparent)
-            .blockColor(Color.Transparent)
-            .trackThickness(this.trackThicknessSize)
-            .attributeModifier(this.disableVideoSliderMaterial)
-            .hitTestBehavior(HitTestMode.None)
 
-          // 多段缓存条：onReady 是 VoidCallback，context 通过构造时传入的 cacheCanvasCtx 引用获得
-          Canvas(this.cacheCanvasCtx)
-            .width('100%')
-            .height(this.trackThicknessSize)
-            .hitTestBehavior(HitTestMode.None)
-            .onReady(() => {
-              this.drawCacheRanges();
-            })
+        Blank()
 
-          // 已播放进度（顶层交互 Slider）
-          Slider({
-              value: this.isSliderDragging ? this.sliderDragValue
-                   : this.isGestureSeek    ? this.gestureSeekTime
-                   : this.currentTime,
-              max: this.durationTime,
-              style: this.sliderStyle
-            })
-            .width('100%').height(CONTROL_SLOT_SIZE)
-            .trackColor(Color.Transparent).selectedColor(Color.White)
-            .trackThickness(this.trackThicknessSize).enabled(!!(this.vm.isReady && this.hasStreams))
-            .attributeModifier(this.disableVideoSliderMaterial)
-            .animation(this.uiConfig.isAnimation ? { duration: 150, curve: Curve.EaseOut } : { duration: 0 })
-            .onTouch((event: TouchEvent) => this.onSliderTouch(event))
-            .onChange((value: number, mode: SliderChangeMode) => this.sliderOnchange(value, mode))
-
-          // 四合一进度条叠加层（热力图曲线 + SponsorBlock 彩色片段 + 章节刻度线；HitTestMode.None 不拦截拖动）
-          SeekBarTrackOverlay({
-            heatmap: (this.experimentalConfig.heatmapPluginEnabled && this.experimentalConfig.heatmapShowGraph)
-              ? this.heatmap : [],
-            segments: this.sponsorSegments,
-            chapters: this.chapters,
-            durationSec: this.durationTime,
-            trackThicknessVp: this.trackThicknessSize,
-            isLive: false
-          })
-        }
-        .layoutWeight(1)
-        .height(CONTROL_SLOT_SIZE)
-        .constraintSize({ minWidth: PROGRESS_MIN_WIDTH })
-        .onAreaChange((_oldArea: Area, newArea: Area) => {
-          this.sliderTrackLeftVp = Number(newArea.position.x);
-          this.sliderTrackWidthVp = Number(newArea.width);
-        })
-      }
-
-      if (this.shouldShowTimelineText()) {
-        Text(`${secondToTime(Math.floor(
-          this.isSliderDragging ? this.sliderDragValue
-            : this.isGestureSeek ? this.gestureSeekTime
-            : this.currentTime
-        ))} / ${secondToTime(Math.floor(this.durationTime))}`)
-          .fontColor('#F2FFFFFF')
-          .fontSize(this.controlBarTextSize())
-          .fontWeight(FontWeight.Medium)
-          .fontFeature('"tnum" 1')
-          .width(this.getCombinedTimeLabelWidth())
-          .height(this.controlBarSlotSize())
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Clip })
-          .textAlign(TextAlign.Center)
-          .flexShrink(0)
-      }
-
-      // 全屏按鈕 — 统一槽位与图标尺寸
-      if (this.showFullscreenButton) {
-        Stack({ alignContent: Alignment.Center }) {
-          SymbolGlyph(this.isFullLandscapeScreen ? $r('sys.symbol.arrow_down_right_and_arrow_up_left') : $r('sys.symbol.arrow_up_left_and_arrow_down_right'))
-            .fontSize(this.controlBarIconSize())
-            .fontColor([Color.White])
-            .symbolEffect(
-              this.bounceSymbolEffect,
-              this.uiConfig.isAnimation ? this.fullscreenEffectTrigger : -1
-            )
-        }
-          .width(this.controlBarSlotSize())
-          .height(this.controlBarSlotSize())
-          .borderRadius(this.controlBarSlotSize() / 2)
+        if (this.showFullscreenButton) {
+          Stack({ alignContent: Alignment.Center }) {
+            SymbolGlyph(this.isFullLandscapeScreen ? $r('sys.symbol.arrow_down_right_and_arrow_up_left') : $r('sys.symbol.arrow_up_left_and_arrow_down_right'))
+              .fontSize(20)
+              .fontColor([Color.White])
+              .symbolEffect(
+                this.bounceSymbolEffect,
+                this.uiConfig.isAnimation ? this.fullscreenEffectTrigger : -1
+              )
+          }
+          .width(34)
+          .height(34)
+          .borderRadius(17)
           .hoverEffect(HoverEffect.Highlight)
           .focusable(true)
           .focusBox({
@@ -4793,34 +4729,84 @@ export struct VideoPlayer {
             }
             this.onFullScreenClick?.(!this.isFullLandscapeScreen);
           })
-      }
+        }
       }
       .width('100%')
-      .height(this.controlBarSlotSize() + 6)
-      .padding({ left: 6, right: 6 })
-      .borderRadius((this.controlBarSlotSize() + 6) / 2)
-      .backgroundColor('#8F0E1015')
-      .border({ width: 0.5, color: '#33FFFFFF' })
+      .height(34)
       .alignItems(VerticalAlign.Center)
+
+      // 第二行：YouTube 原生全宽红色进度条（贴底拉满，方便精准拖动）
+      if (!this.curSource.isLive) {
+        Stack({ alignContent: Alignment.Center }) {
+          Slider({ value: 0, max: 100, style: this.sliderStyle })
+            .width('100%')
+            .height(26)
+            .trackColor('#4DFFFFFF')
+            .selectedColor(Color.Transparent)
+            .blockColor(Color.Transparent)
+            .trackThickness(this.trackThicknessSize)
+            .attributeModifier(this.disableVideoSliderMaterial)
+            .hitTestBehavior(HitTestMode.None)
+
+          Canvas(this.cacheCanvasCtx)
+            .width('100%')
+            .height(this.trackThicknessSize)
+            .hitTestBehavior(HitTestMode.None)
+            .onReady(() => {
+              this.drawCacheRanges();
+            })
+
+          Slider({
+            value: this.isSliderDragging ? this.sliderDragValue
+                 : this.isGestureSeek    ? this.gestureSeekTime
+                 : this.currentTime,
+            max: this.durationTime,
+            style: this.sliderStyle
+          })
+            .width('100%')
+            .height(26)
+            .trackColor(Color.Transparent)
+            .selectedColor('#FF0000')
+            .blockColor('#FF0000')
+            .trackThickness(this.trackThicknessSize)
+            .enabled(!!(this.vm.isReady && this.hasStreams))
+            .attributeModifier(this.disableVideoSliderMaterial)
+            .animation(this.uiConfig.isAnimation ? { duration: 150, curve: Curve.EaseOut } : { duration: 0 })
+            .onTouch((event: TouchEvent) => this.onSliderTouch(event))
+            .onChange((value: number, mode: SliderChangeMode) => this.sliderOnchange(value, mode))
+
+          SeekBarTrackOverlay({
+            heatmap: (this.experimentalConfig.heatmapPluginEnabled && this.experimentalConfig.heatmapShowGraph)
+              ? this.heatmap : [],
+            segments: this.sponsorSegments,
+            chapters: this.chapters,
+            durationSec: this.durationTime,
+            trackThicknessVp: this.trackThicknessSize,
+            isLive: false
+          })
+        }
+        .width('100%')
+        .height(26)
+        .onAreaChange((_oldArea: Area, newArea: Area) => {
+          this.sliderTrackLeftVp = Number(newArea.position.x);
+          this.sliderTrackWidthVp = Number(newArea.width);
+        })
+      }
     }
     .width('100%')
-    .alignItems(VerticalAlign.Center)
-    // 非沉浸模式保留舒适边距；沉浸全屏叠加当前导航区和底部避让值。
     .padding({
       left: this.getControlLeftPad(),
       right: this.getControlRightPad(),
-      bottom: this.getControlBottomPad()
+      bottom: Math.max(2, this.getControlBottomPad() - 4)
     })
     .translate({ y: this.showControls ? 0 : 12 })
     .animation(this.uiConfig.isAnimation
       ? { duration: 220, curve: Curve.FastOutSlowIn }
       : { duration: 0 })
-    // 实测控制条高度喂给字幕上浮计算（隐藏时仅 opacity=0，仍在树上持续上报）
     .onAreaChange((_oldArea: Area, newArea: Area) => {
       this.bottomControlBarVpH = Number(newArea.height);
     })
   }
-
   private sliderOnchange(value: number, mode: SliderChangeMode) {
     switch (mode) {
       case SliderChangeMode.Begin:
