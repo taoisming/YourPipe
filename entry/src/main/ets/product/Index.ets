@@ -1,4 +1,4 @@
-﻿import { AppLog } from '../common/AppLog';
+import { AppLog } from '../common/AppLog';
 import { customAnimationUtil } from '../common/AnimationUtil';
 import window from '@ohos.window';
 import common from '@ohos.app.ability.common';
@@ -29,6 +29,7 @@ import { DownloadDialog, DownloadSelection, buildDownloadTaskFromSelection } fro
 import { DownloadPrepareDialog } from '../common/components/DownloadPrepareDialog';
 import { SearchPage, SearchPageLaunchParams } from '../features/search/SearchPage';
 import { SubscriptionManagePage } from '../features/subscription/SubscriptionManagePage';
+import { SubscriptionDynamicPage } from '../features/subscription/SubscriptionDynamicPage';
 import { SubscriptionFeedPage } from '../features/subscription/SubscriptionFeedPage';
 import { SubscriptionFeedStore } from '../common/SubscriptionFeedStore';
 import { SubscriptionScrollCoordinator } from '../features/subscription/SubscriptionScrollCoordinator';
@@ -2004,7 +2005,7 @@ struct Index {
         feedMode: 'long'
       })
     } else if (index === 1) {
-      SubscriptionManagePage()
+      SubscriptionDynamicPage()
     } else if (index === 2) {
       LocalPage({
         onSwitchOuterTab: (targetIndex: number) => {
