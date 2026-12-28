@@ -53,49 +53,83 @@ export struct SubscriptionDynamicPage {
     this.loadProfiles();
   }
 
-  // 完全复用原版 SubscriptionManagePage.ets 的 loadProfiles() 实现
-  private async loadProfiles(): Promise<void> {
-    const nextMap: Record<string, SearchChannelItem> = {};
-    const profiles: Record<string, ChannelProfile> = {};
-    const tasks = this.subscriptions.map(async (item, index) => {
-      const channelId = (item.channelId || '').trim();
-      if (!channelId) {
-        return;
-      }
-
-      try {
-        const profile = await this.channelInfoService.fetchChannelProfile(channelId);
-        nextMap[channelId] = this.buildFromProfile(item, index, profile);
-        profiles[channelId] = profile;
-      } catch (_err) {
-        nextMap[channelId] = this.buildPlaceholder(item, index);
-      }
-    });
-    await Promise.all(tasks);
-    this.channelMap = nextMap;
-    if (Object.keys(profiles).length > 0) {
-      let changed = false;
-      const next = this.subscriptions.map((item) => {
-        const profile = profiles[item.channelId];
-        if (!profile || !profile.avatarUrl) return item;
-        changed = true;
-        return new SubscriptionUser(
-          item.channelId,
-          profile.name || item.displayName,
-          profile.avatarUrl,
-          profile.subscriberText || item.subscriberText,
-          profile.videoCountText || item.videoCountText,
-          item.description || profile.description,
-          item.thumbnailColor || ''
-        );
-      });
-      if (changed) {
-        this.subscriptions = next;
-        PreferencesStore.setString('subscriptionsJson', LocalStore.saveSubscriptions(next));
-      }
+  private readAvatarCache(): Record<string, string> {
+    try {
+      const raw = PreferencesStore.getString('sub_avatar_cache', '{}');
+      const parsed = JSON.parse(raw) as Record<string, string>;
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (_e) {
+      return {};
     }
   }
 
+  private async saveAvatarCache(cache: Record<string, string>): Promise<void> {
+    try {
+      PreferencesStore.setString('sub_avatar_cache', JSON.stringify(cache));
+      await PreferencesStore.flushPending();
+    } catch (_e) {
+      // ignore
+    }
+  }
+
+  private async loadProfiles(): Promise<void> {
+    const cachedAvatars = this.readAvatarCache();
+    const nextMap: Record<string, SearchChannelItem> = {};
+    const missingIds: string[] = [];
+
+    // 1. 优先秒加载本地永久头像缓存（零网络请求）
+    for (let i = 0; i < this.subscriptions.length; i++) {
+      const item = this.subscriptions[i];
+      const channelId = (item.channelId || '').trim();
+      if (!channelId) continue;
+      const savedUrl = cachedAvatars[channelId] || (item.avatarUrl && item.avatarUrl.startsWith('http') ? item.avatarUrl : '');
+      if (savedUrl.length > 0) {
+        const placeholder = item.thumbnailColor && item.thumbnailColor.length > 0
+          ? item.thumbnailColor
+          : ThumbnailPlaceholder.pickColor(channelId || item.displayName, i);
+        nextMap[channelId] = new SearchChannelItem(
+          i, channelId, item.displayName || channelId,
+          item.subscriberText || '', item.videoCountText || '',
+          savedUrl, item.description || '', placeholder
+        );
+        cachedAvatars[channelId] = savedUrl;
+      } else {
+        nextMap[channelId] = this.buildPlaceholder(item, i);
+        missingIds.push(channelId);
+      }
+    }
+    this.channelMap = nextMap;
+
+    // 2. 仅对从未缓存过头像的新频道发起网络拉取，并立即 flush 落盘
+    if (missingIds.length === 0) {
+      return;
+    }
+    let cacheUpdated = false;
+    const updatedMap: Record<string, SearchChannelItem> = {};
+    Object.keys(this.channelMap).forEach((k) => { updatedMap[k] = this.channelMap[k]; });
+
+    const tasks = this.subscriptions.map(async (item, index) => {
+      const channelId = (item.channelId || '').trim();
+      if (!channelId || missingIds.indexOf(channelId) < 0) {
+        return;
+      }
+      try {
+        const profile = await this.channelInfoService.fetchChannelProfile(channelId);
+        if (profile && profile.avatarUrl && profile.avatarUrl.startsWith('http')) {
+          updatedMap[channelId] = this.buildFromProfile(item, index, profile);
+          cachedAvatars[channelId] = profile.avatarUrl;
+          cacheUpdated = true;
+        }
+      } catch (_err) {
+        // ignore
+      }
+    });
+    await Promise.all(tasks);
+    if (cacheUpdated) {
+      this.channelMap = updatedMap;
+      await this.saveAvatarCache(cachedAvatars);
+    }
+  }
   private buildPlaceholder(item: SubscriptionUser, colorSeed: number = 0): SearchChannelItem {
     const channelId = (item.channelId || '').trim();
     const name = item.displayName && item.displayName.length > 0 ? item.displayName : (channelId || 'Unknown');

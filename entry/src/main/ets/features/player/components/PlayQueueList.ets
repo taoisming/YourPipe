@@ -436,8 +436,13 @@ export struct PlayQueueList {
     }
     const ctrl = PlayerSession.getInstance().controller;
     this.subscribedController = ctrl;
-    this.isPlaying = ctrl.getPlaybackState().isPlaying;
-    ctrl.subscribePlaybackState(this.playbackStateListener);
+    this.isPlaying = ctrl.vm.isPlaying;
+    setTimeout(() => {
+      if (this.subscribedController === ctrl) {
+        this.isPlaying = ctrl.getPlaybackState().isPlaying;
+        ctrl.subscribePlaybackState(this.playbackStateListener);
+      }
+    }, 0);
   }
 
   aboutToDisappear(): void {

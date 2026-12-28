@@ -295,19 +295,7 @@ export struct VideoPlayerPage {
    * 竖版视频高度天然用满，直接放行。
    */
   private isSideAdmission(): boolean {
-    const widthBp = this.winBp.widthBreakpoint;
-    if (widthBp === WidthBreakpoint.WIDTH_XS || widthBp === WidthBreakpoint.WIDTH_SM) {
-      return false;
-    }
-    if (this.winBp.heightBreakpoint !== HeightBreakpoint.HEIGHT_SM) {
-      return false;
-    }
-    const aspect = this.getVideoAspect();
-    if (aspect < 1) {
-      return true;
-    }
-    return (this.winSize.width - this.getInfoPanelWidthVp())
-      >= aspect * this.winSize.height * VideoPlayerPage.SIDE_MIN_VIDEO_FILL;
+    return false;
   }
 
   /**
@@ -330,10 +318,10 @@ export struct VideoPlayerPage {
       return true;
     }
     if (this.isManualFullscreen) {
-      if (this.isFixedOrientationDevice()) {
-        return true;
-      }
-      return (this.winSize.width > this.winSize.height) === (this.getVideoAspect() >= 1);
+      return true;
+    }
+    if (!this.isFloatingWindow && (this.winSize.width > this.winSize.height || this.winBp.heightBreakpoint === HeightBreakpoint.HEIGHT_SM)) {
+      return true;
     }
     return this.isCrampedFull();
   }
@@ -1016,8 +1004,13 @@ export struct VideoPlayerPage {
       this.isManualFullscreen = false;
     });
     this.windowUtil.disableLandscapeMultiWindow();
-    this.windowUtil.setMainWindowOrientation(window.Orientation.AUTO_ROTATION_RESTRICTED);
+    this.windowUtil.setMainWindowOrientation(window.Orientation.PORTRAIT);
     this.syncFullscreenSideEffects();
+    setTimeout(() => {
+      if (!this.isManualFullscreen) {
+        this.windowUtil.setMainWindowOrientation(window.Orientation.AUTO_ROTATION_RESTRICTED);
+      }
+    }, 600);
   }
 
   @Builder

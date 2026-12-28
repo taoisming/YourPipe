@@ -1247,7 +1247,7 @@ export struct VideoPlayer {
     this.trackThicknessSize = CommonConstants.TRACK_SIZE_MIN;
     this.sliderStyle = SliderStyle.NONE;
     this.showControls = true;
-    this.scheduleHideControls();
+    setTimeout(() => { this.scheduleHideControls(); }, 0);
     Logger.debug(TAG, `Transient UI reset reason=${reason}`);
   }
 
