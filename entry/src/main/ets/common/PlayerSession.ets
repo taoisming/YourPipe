@@ -875,6 +875,28 @@ export class PlayerSession {
       return;
     }
 
+    if (this._watchVideoId && state.duration > 0) {
+      if (this._isLocalMode) {
+        LocalMediaProgressStore.record(this._watchVideoId, state.duration, state.duration);
+      } else {
+        WatchHistoryStore.record(
+          this._watchVideoId,
+          this._currentVideo?.title || '',
+          this._currentVideo?.author || '',
+          this._currentVideo?.thumbnailUrl || '',
+          state.duration,
+          state.duration,
+          this._currentVideo?.channelId || '',
+          this._currentVideo?.channelAvatarUrl || '',
+          this._currentVideo?.channelHandle || '',
+          this._currentVideo?.viewCount || '',
+          this._currentVideo?.publishedTimeText || '',
+          this._currentVideo?.durationText || ''
+        );
+        WatchHistoryStore.flushIfDirty();
+      }
+    }
+
     const queueManager = PlayQueueManager.getInstance();
     const loopMode = queueManager.loopMode;
     if (loopMode === 'one') {
