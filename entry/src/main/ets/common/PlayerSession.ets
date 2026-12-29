@@ -230,6 +230,7 @@ export class PlayerSession {
     this._explicitClosedSessionId = -1;
     this.exitMiniBarMode();
     this.saveWatchHistory();
+    WatchHistoryStore.flushIfDirty();
     this.stopWatchSaveTimer();
     this._sessionId += 1;
     this.resetSession(false, options.clearSurface, false);
@@ -288,6 +289,7 @@ export class PlayerSession {
    */
   retryCurrentVideo(video: VideoItem, resumeSec: number = -1, autoPlay: boolean = true): void {
     this.saveWatchHistory();
+    WatchHistoryStore.flushIfDirty();
     this.stopWatchSaveTimer();
     this.resetSession(true, false, this._isPiPActive);
     this._playbackTornDown = false;
@@ -2133,6 +2135,7 @@ export class PlayerSession {
     this.clearAudioOnlyMode();
     this.cancelSleepTimer();
     this.saveWatchHistory();
+    WatchHistoryStore.flushIfDirty();
     this.stopWatchSaveTimer();
     this._sessionId += 1;
     this.resetSession(false, true);
@@ -2169,6 +2172,7 @@ export class PlayerSession {
     this.clearAudioOnlyMode();
     this.cancelSleepTimer();
     this.saveWatchHistory();
+    WatchHistoryStore.flushIfDirty();
     this.stopWatchSaveTimer();
     this._sessionId += 1;
     this.resetSession(false, true);
@@ -2188,6 +2192,7 @@ export class PlayerSession {
     logger.info(`${TAG} forceReset() called`);
     this._explicitClosedSessionId = -1;
     this.saveWatchHistory();
+    WatchHistoryStore.flushIfDirty();
     this.stopWatchSaveTimer();
     this.resetSession(false, false);
   }

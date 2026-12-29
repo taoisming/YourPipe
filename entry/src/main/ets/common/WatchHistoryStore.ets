@@ -39,7 +39,7 @@ export class WatchHistoryStore {
   /** 播放列表来源的历史条目：videoId 以此前缀编码（playlist:<playlistId>） */
   static readonly PLAYLIST_KEY_PREFIX: string = 'playlist:';
   /** 进度超过这个比例时视为完播，下次从头播放 */
-  private static readonly FINISHED_THRESHOLD: number = 0.9;
+  private static readonly FINISHED_THRESHOLD: number = 0.985;
   /** 内存缓存：避免每次操作都 JSON.parse 全量历史 */
   private static cache: WatchHistoryItem[] | null = null;
   /** 有未落盘修改 */
