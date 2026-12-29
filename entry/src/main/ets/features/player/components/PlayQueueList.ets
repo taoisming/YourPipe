@@ -193,8 +193,8 @@ struct QueueRowItem {
               .margin({ bottom: 2 })
           }
 
-          if (this.item.viewCount && this.item.viewCount.length > 0) {
-            Text(this.item.viewCount)
+          if (this.item.publishedTimeText && this.item.publishedTimeText.length > 0) {
+            Text(this.item.publishedTimeText)
               .fontSize(MEDIA_META_SIZE)
               .fontColor($r('app.color.yourtube_text_hint'))
               .maxLines(1)

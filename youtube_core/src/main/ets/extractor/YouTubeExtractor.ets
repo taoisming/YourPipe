@@ -2977,6 +2977,18 @@ export class YouTubeExtractor implements CommentsBackend, LiveChatBackend {
     const rows = meta?.metadata?.contentMetadataViewModel?.metadataRows || [];
     const author = rows[0]?.metadataParts?.[0]?.text?.content || '';
     const item = new RelatedVideoInfo(videoId, title, author);
+    const secondRowParts = rows[1]?.metadataParts || [];
+    if (secondRowParts.length >= 2) {
+      item.viewCountText = secondRowParts[0]?.text?.content || '';
+      item.publishedTimeText = secondRowParts[1]?.text?.content || '';
+    } else if (secondRowParts.length === 1) {
+      const singleText = secondRowParts[0]?.text?.content || '';
+      if (/(前|ago|hour|day|week|month|year|min|sec|小時|小时|分鐘|分钟|秒|天|週|周|月|年|直播|Streamed|Premiered)/i.test(singleText)) {
+        item.publishedTimeText = singleText;
+      } else {
+        item.viewCountText = singleText;
+      }
+    }
     const src = lv.thumbnail?.thumbnailViewModel?.image?.sources || [];
     if (src.length > 0) {
       item.thumbnailUrl = pickHighestThumbnailUrl(src as Array<Record<string, Object>>);

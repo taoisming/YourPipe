@@ -1409,6 +1409,24 @@ export class PlayerSession {
         this._currentAuthContextKey = result.videoInfo.authContextKey || '';
         this._lastPlayError = null;
         this._watchVideoId = videoId;
+        if (this._currentVideo && !this._currentVideo.localMediaPath) {
+          const prevSec = WatchHistoryStore.getProgress(videoId);
+          WatchHistoryStore.record(
+            videoId,
+            this._currentVideo.title || '',
+            this._currentVideo.author || '',
+            this._currentVideo.thumbnailUrl || '',
+            0,
+            prevSec,
+            this._currentVideo.channelId || '',
+            this._currentVideo.channelAvatarUrl || '',
+            this._currentVideo.channelHandle || '',
+            this._currentVideo.viewCount || '',
+            this._currentVideo.publishedTimeText || '',
+            this._currentVideo.durationText || ''
+          );
+          WatchHistoryStore.flushIfDirty();
+        }
         const resumeSec: number = this._pendingResumeSec >= 0
           ? this._pendingResumeSec
           : WatchHistoryStore.getProgress(videoId);
@@ -1970,7 +1988,10 @@ export class PlayerSession {
 
       const relatedItems = extras.relatedItems;
       if (relatedItems && relatedItems.length > 0) {
-        const videoItems: VideoItem[] = relatedItems.map((r) => {
+        const watchedIds = new Set<string>(WatchHistoryStore.getAll().map((h) => h.videoId));
+        const videoItems: VideoItem[] = relatedItems
+          .filter((r) => !r.videoId || !watchedIds.has(r.videoId))
+          .map((r) => {
           const v = new VideoItem(
             0, r.videoId, r.title, r.author, r.viewCountText || '',
             normalizeUrl(r.thumbnailUrl || getFallbackThumbnailUrl(r.videoId)), !!r.isLive, '#CCCCCC',

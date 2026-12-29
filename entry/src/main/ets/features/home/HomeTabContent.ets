@@ -1048,9 +1048,13 @@ export struct HomeTabContent {
    * 一页 feed 按 `isShort` 拆成两份：长视频列表 + 短视频列表。
    */
   private splitByType(items: VideoItem[]): HomeFeedSplit {
+    const watchedIds = new Set<string>(WatchHistoryStore.getAll().map((h) => h.videoId));
     const long: VideoItem[] = [];
     const short: VideoItem[] = [];
     for (let i = 0; i < items.length; i++) {
+      if (items[i].videoId && watchedIds.has(items[i].videoId)) {
+        continue;
+      }
       if (items[i].isShort === true) {
         short.push(items[i]);
       } else {
